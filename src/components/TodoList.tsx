@@ -11,7 +11,7 @@ export const TodoList = () => {
     await db.todoList.add({
       text,
       completed: false,
-    });
+    } as Todo);
   };
 
   const toggleTodo = async (id: number) => {
