@@ -1,38 +1,32 @@
-import { useState } from "react";
-import type { Todo } from "../types";
+import { useLiveQuery } from "dexie-react-hooks";
+import db from "../config/local-db";
 import { TodoItem } from "./TodoItem";
 import { TodoForm } from "./TodoForm";
+import type { Todo } from "../types";
 
 export const TodoList = () => {
-  const [todos, setTodos] = useState<Todo[]>([
-    { id: 1, text: "Complete project proposal", completed: false },
-    { id: 2, text: "Review pull requests", completed: true },
-    { id: 3, text: "Update documentation", completed: false },
-  ]);
+  const todoList: Todo[] = useLiveQuery(() => db.todoList.toArray()) || [];
 
-  const addTodo = (text: string) => {
-    const newTodo: Todo = {
-      id: Date.now(),
+  const addTodo = async (text: string) => {
+    await db.todoList.add({
       text,
       completed: false,
-    };
-    setTodos([...todos, newTodo]);
+    });
   };
 
-  const toggleTodo = (id: number) => {
-    setTodos(
-      todos.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
-      )
-    );
+  const toggleTodo = async (id: number) => {
+    const todo = todoList.find((item) => item.id === id);
+    await db.todoList.update(id, {
+      completed: !todo?.completed,
+    });
   };
 
-  const deleteTodo = (id: number) => {
-    setTodos(todos.filter((todo) => todo.id !== id));
+  const deleteTodo = async (id: number) => {
+    await db.todoList.delete(id);
   };
 
-  const completedCount = todos.filter((todo) => todo.completed).length;
-  const totalCount = todos.length;
+  const completedCount = todoList.filter((todo) => todo.completed).length;
+  const totalCount = todoList.length;
 
   return (
     <div className="max-w-2xl mx-auto p-4 md:p-6">
@@ -43,12 +37,12 @@ export const TodoList = () => {
       <TodoForm onAdd={addTodo} />
 
       <div className="space-y-2 mb-4">
-        {todos.length === 0 ? (
+        {totalCount === 0 ? (
           <p className="text-center text-gray-500 py-8">
             No todos yet. Add one above!
           </p>
         ) : (
-          todos.map((todo) => (
+          todoList.map((todo) => (
             <TodoItem
               key={todo.id}
               todo={todo}
@@ -59,7 +53,7 @@ export const TodoList = () => {
         )}
       </div>
 
-      {todos.length > 0 && (
+      {totalCount > 0 && (
         <div className="mt-6 py-3 text-base bg-blue-100 text-black text-center rounded">
           {completedCount} of {totalCount} tasks completed
         </div>
